@@ -4,8 +4,10 @@ import { Store } from "./store.js";
 import { createClient, OutageError } from "./client.js";
 import { packingReport, refundSettled, result } from "./handlers.js";
 import { ticketCreated } from "./ticket.js";
+import { approvalDecided } from "./approval.js";
 
 const BASE_HANDLERS = {
+  "approval.decided": approvalDecided,
   "ticket.created": ticketCreated,
   "schedule.packing_report": packingReport,
   "refund.settled": refundSettled,
