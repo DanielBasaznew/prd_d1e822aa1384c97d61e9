@@ -3,8 +3,10 @@ import http from "node:http";
 import { Store } from "./store.js";
 import { createClient, OutageError } from "./client.js";
 import { packingReport, refundSettled, result } from "./handlers.js";
+import { ticketCreated } from "./ticket.js";
 
 const BASE_HANDLERS = {
+  "ticket.created": ticketCreated,
   "schedule.packing_report": packingReport,
   "refund.settled": refundSettled,
 };
