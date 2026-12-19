@@ -43,8 +43,16 @@ export function effectiveWeek(virtualNow, tz, deliveryDay, table = RULES.cutoffs
   const cut = day && table[day];
   if (!cut) return null;
   const p = localParts(virtualNow, tz);
-  const seconds = (wd, h, m, s) => (((((wd + 6) % 7) * 24 + h) * 60 + m) * 60) + s;
-  const after = seconds(p.weekday, p.hour, p.minute, p.second) >= seconds(cut.day, cut.hour, cut.minute, 0);
-  const current = isoWeekOf(p.year, p.month, p.day);
+  const DAY = 86400000;
+  const dw = dayIndex(day);
+  const today = Date.UTC(p.year, p.month - 1, p.day);
+  const nowMs = today + ((p.hour * 60 + p.minute) * 60 + p.second) * 1000;
+  // next box delivery date (today or later), and its cutoff (the last cutoff weekday before it)
+  const delivery = today + ((dw - p.weekday + 7) % 7) * DAY;
+  const back = ((dw - cut.day + 7) % 7) || 7;
+  const cutMs = delivery - back * DAY + (cut.hour * 60 + cut.minute) * 60000;
+  const after = nowMs >= cutMs; // exactly at the cutoff is closed (BR-3)
+  const d = new Date(delivery);
+  const current = isoWeekOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
   return { week: after ? addWeeks(current, 1) : current, current, after };
 }

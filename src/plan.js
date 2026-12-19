@@ -44,7 +44,8 @@ export async function plan({ client, tz, table, now }, { ticket, order, text, in
   }
 
   // missing / spoiled: money
-  if (order.final_sale || order.gift_card) return { end: { kind: "declined_sale", status: "solved", why: "final-sale or gift-card order; no money moved", rules: "BR-9, AC-18", vars: {} } };
+  const flag = (...v) => v.some((x) => x === true || x === 1 || (typeof x === "string" && /^(true|yes|1|y)$/i.test(x.trim())));
+  if (flag(order.final_sale, order.is_final_sale, order.finalSale, order.flags?.final_sale, order.gift_card, order.is_gift_card, order.giftCard, order.flags?.gift_card)) return { end: { kind: "declined_sale", status: "solved", why: "final-sale or gift-card order; no money moved", rules: "BR-9, AC-18", vars: {} } };
   const items = orderItems(order);
   const item = pickItem(items, text);
   if (!item && items.length > 1) return ask("clarify_missing", "several items on the order and none identified; asked the customer", "FR-17", { need: "which item was affected" });

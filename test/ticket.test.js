@@ -23,11 +23,11 @@ async function one(text, { now = SUN_1759, ticket = {}, order, setup } = {}) {
 test("skip before the cutoff applies to the current week (17:59), at 18:00 to the following week", async () => {
   const a = await one("Please skip my box this week");
   assert.equal(a.r.body.status, "handled");
-  assert.equal(a.w.of("subscription_skip")[0].args.week, "2026-W09");
+  assert.equal(a.w.of("subscription_skip")[0].args.week, "2026-W10");
   assert.match(reply(a.w), /The Larkspur Pantry team$/);
   assert.deepEqual(statuses(a.w), ["solved"]);
   const b = await one("Please skip my box this week", { now: SUN_1800 });
-  assert.equal(b.w.of("subscription_skip")[0].args.week, "2026-W10");
+  assert.equal(b.w.of("subscription_skip")[0].args.week, "2026-W11");
   assert.match(reply(b.w), /following week/);
   assert.match(b.r.body.summary, /BR-1/);
 });
@@ -38,8 +38,9 @@ test("cutoff arithmetic: other box days, DST and ISO year rollover", () => {
   assert.equal(t("2026-03-03T18:00:00Z", "thursday").week, "2026-W11");
   assert.equal(t("2026-03-05T17:59:00Z", "saturday").week, "2026-W10");
   assert.equal(t("2026-03-05T18:00:00Z", "saturday").week, "2026-W11");
-  assert.equal(t("2026-12-27T18:00:00Z", "tuesday").week, "2026-W53");
-  assert.equal(t("2027-01-03T18:00:00Z", "tuesday").week, "2027-W01");
+  assert.equal(t("2026-12-27T18:00:00Z", "tuesday").week, "2027-W01");
+  assert.equal(t("2027-01-03T18:00:00Z", "tuesday").week, "2027-W02");
+  assert.equal(t("2026-12-27T17:59:00Z", "tuesday").week, "2026-W53");
   assert.equal(t("2026-06-28T16:59:00Z", "tuesday").after, false); // 17:59 IST
   assert.equal(t("2026-06-28T17:00:00Z", "tuesday").after, true); // 18:00 IST
   assert.equal(addWeeks("2026-W52", 2), "2027-W01");
@@ -56,7 +57,7 @@ test("pause until a week, and for N weeks, respecting cutoff", async () => {
   const a = await one("Please pause my subscription until 2026-W14");
   assert.equal(a.w.of("subscription_pause")[0].args.until_week, "2026-W14");
   const b = await one("put my deliveries on hold for 2 weeks", { now: SUN_1800 });
-  assert.equal(b.w.of("subscription_pause")[0].args.until_week, "2026-W12");
+  assert.equal(b.w.of("subscription_pause")[0].args.until_week, "2026-W13");
   const c = await one("pause my box");
   assert.equal(c.w.count("subscription_pause"), 0);
   assert.deepEqual(statuses(c.w), ["pending"]);
