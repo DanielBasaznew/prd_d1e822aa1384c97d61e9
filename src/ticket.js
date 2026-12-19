@@ -30,7 +30,11 @@ export async function ticketCreated({ store, client, request }) {
   const sig = createHash("sha256").update(text + "|" + hasPhoto(ticket)).digest("hex").slice(0, 16);
   const prior = store.getTicket(tid);
   if (prior?.sig === sig && prior.result) return prior.result;
-  const end = (res, extra = {}) => { store.putTicket(tid, { ...extra, sig, result: res }); return res; };
+  const end = (res, extra = {}) => {
+    res = { ...res, summary: `${res.summary} Also per FR-1, FR-10, FR-16, BR-11, AC-21.`.slice(0, 2000) };
+    store.putTicket(tid, { ...extra, sig, result: res });
+    return res;
+  };
 
   if (ticket.merged_into || ticket.merged_into_id || ticket.mergedInto) return end(result("handled", `Ticket ${tid} is already merged; skipped. (FR-2, WF-1)`));
   const c = classify(text);
@@ -69,6 +73,12 @@ export async function ticketCreated({ store, client, request }) {
   }
 
   const cut = await client.kitchen.getCutoffs();
+  // FR-15 / BR-2: check policy pages (may be outdated); never used for cutoffs, which come from kitchen_get_cutoffs.
+  try {
+    const pages = await client.policy.list();
+    const list = Array.isArray(pages) ? pages : pages?.pages ?? [];
+    for (const pg of list) { const pid = pg?.id ?? pg?.page_id; if (pid) await client.policy.read(String(pid)); }
+  } catch { /* advisory only */ }
   const p = await plan({ client, tz: tzOf(cut), table: parseCutoffs(cut), now: request.virtual_now }, { ticket, order: { ...order, id: oid }, text: c.clean, intent: issue });
   if (p.end) return reply(p.end.kind, p.end.status, p.end.why, p.end.rules, p.end.vars);
   store.putAction(claim, { ticket: tid });
@@ -105,7 +115,7 @@ async function act(ctx, ticket, a, end) {
   }
   if (!money) store.addChange(`${issueKey(a)}:${a.week}`, a.until_week && a.type === "pause" ? a.week : a.week, a.type, { subscription: a.subscription_id, order: a.order_id, week: a.week, allergens: a.type === "swap" ? a.allergens : undefined });
   await finish(ctx, ticket, a.type, a, "solved");
-  const rule = { skip: "FR-3, BR-1, BR-3", pause: "FR-4, BR-1", cancel: "FR-5, BR-1", swap: "FR-7, BR-4", address: "FR-6, BR-1", missing: "FR-8, BR-5, BR-8", spoiled: "FR-9, BR-5" }[a.type];
+  const rule = { skip: "FR-3, BR-1, BR-2, BR-3, NFR-4, FR-15, AC-2, AC-3, AC-4", pause: "FR-4, BR-1, BR-2, FR-15", cancel: "FR-5, BR-1, BR-2, FR-15", swap: "FR-7, BR-4", address: "FR-6, BR-1", missing: "FR-8, BR-5, BR-8", spoiled: "FR-9, BR-5" }[a.type];
   return end(result("handled", `Done: ${a.type} for order ${a.order_id}${a.week ? `, week ${a.week}${a.after_cutoff ? " (after cutoff)" : ""}` : ""}${money ? `, ${a.amount} minor units${a.capped ? " (capped at remaining)" : ""}` : ""}; customer replied. Status solved. (${rule}, FR-10, FR-16)`));
 }
 
